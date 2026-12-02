@@ -235,7 +235,7 @@ DEFAULT_SETTINGS = {
     "cleaning_only": False,
     "upscaling_only": False,
     "test_mode": False,
-    "reasoning_effort": None,  # None = the model's default from get_reasoning_effort_config
+    "reasoning_effort": "high",
     # Claude Opus 4.5+, Sonnet 4.6+, Haiku 5.5+, Fable 5+: how eagerly it spends tokens
     "effort": "medium",
     "verbosity": "low",  # GPT-5 and GPT-6 series (high/medium/low)
@@ -245,12 +245,12 @@ DEFAULT_SETTINGS = {
     "use_custom_sampling": True,
     "image_detail": "auto",  # OpenAI models (auto/original/high/low)
     # Gemini before 3 (auto/high/medium/low); newer models use the per-image fields
-    "media_resolution": "low",
-    "media_resolution_bubbles": "low",  # Gemini 3+ and SpaceXAI
-    "media_resolution_context": "low",  # Gemini 3+ and SpaceXAI
+    "media_resolution": "high",
+    "media_resolution_bubbles": "high",  # Gemini 3+ and SpaceXAI
+    "media_resolution_context": "high",  # Gemini 3+ and SpaceXAI
     "auto_scale": True,
     "split_long_strips": True,
-    "send_full_page_context": False,
+    "send_full_page_context": True,
     "whiteout_conjoined_bubbles": True,
     "special_instructions": (
         "Use concise, natural Mongolian. Keep each translation close to the source "
