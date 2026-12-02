@@ -1508,6 +1508,21 @@ def _render_action(
     (outside text the translation left unchanged) or "render"."""
     ocr_text = (bubble.get("ocr_text") or "").strip()
     trimmed_text = (text or "").strip()
+
+    # Outside-text detection also catches small graphic SFX.  These should
+    # remain in the artwork, not be replaced with a guessed translation.
+    # Korean/Japanese/CJK glyphs are a high-confidence signal; short isolated
+    # Latin all-caps tokens are the common English SFX equivalent.
+    if bubble.get("is_outside_text", False) and ocr_text:
+        has_cjk = bool(re.search(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]", ocr_text))
+        compact = re.sub(r"[^A-Za-z]", "", ocr_text)
+        looks_like_latin_sfx = (
+            1 <= len(compact) <= 12
+            and compact.upper() == compact
+            and not re.search(r"\s", ocr_text)
+        )
+        if has_cjk or looks_like_latin_sfx:
+            return "keep_original"
     if (
         trimmed_text.upper() == "[OCR FAILED]"
         or ocr_text.upper() == "[OCR FAILED]"
@@ -1536,6 +1551,26 @@ def _render_action(
     ):
         return "keep_original"
     return "render"
+
+
+def _proofread_mongolian_text(text: str, output_language: str) -> str:
+    """Correct a small set of unambiguous recurring Mongolian OCR/LLM errors."""
+    if output_language.strip().lower() not in {"mongolian", "монгол", "монгол хэл"}:
+        return text
+    replacements = (
+        ("үүнийг бүү эргэлз", "үүнд бүү эргэлз"),
+        ("зарагдх", "зарагдах"),
+        ("хувь тавил", "хувь тавилан"),
+        ("хэвээр үлдгээ", "хэвээр үлдлээ"),
+        (
+            "хүч чадал намайг амьд аврах байсан ч",
+            "хүч чадал миний амийг аврах байсан ч",
+        ),
+    )
+    corrected = text
+    for wrong, right in replacements:
+        corrected = corrected.replace(wrong, right)
+    return corrected
 
 
 def _paint_osb_fills(
@@ -1619,6 +1654,7 @@ def _render_translations(
         zip(sorted_bubble_data, translated_texts, strict=True)
     ):
         _raise_if_cancelled(cancellation_manager)
+        text = _proofread_mongolian_text(text, config.translation.output_language)
         bubble["translation"] = text
         bbox = bubble["bbox"]
         is_outside_text = bubble.get("is_outside_text", False)
