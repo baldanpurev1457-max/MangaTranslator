@@ -101,7 +101,7 @@ class TranslationConfig:
     input_language: str = "Japanese"
     output_language: str = "English"
     reading_direction: str = "rtl"
-    translation_mode: str = "one-step"
+    translation_mode: str = "two-step"
     reasoning_effort: str | None = (
         None  # None = per-provider fallback in translation._build_generation_config
     )

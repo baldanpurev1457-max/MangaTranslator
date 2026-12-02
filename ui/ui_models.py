@@ -79,7 +79,7 @@ class UITranslationLLMSettings:
     top_p: float = 0.95
     top_k: int = 64
     max_tokens: int | None = None
-    translation_mode: str = "one-step"
+    translation_mode: str = "two-step"
     reading_direction: str = "ltr"
     send_full_page_context: bool = True
     whiteout_conjoined_bubbles: bool = True

@@ -190,7 +190,7 @@ DEFAULT_SETTINGS = {
     "input_language": "English",
     "output_language": "Mongolian",
     "reading_direction": "ltr",
-    "translation_mode": "one-step",
+    "translation_mode": "two-step",
     "ocr_method": "LLM",
     "confidence": 0.6,
     "conjoined_confidence": 0.35,
@@ -272,7 +272,7 @@ DEFAULT_SETTINGS = {
         "ТАНТАЙ/ТА ШИГ only for an adult, elder, stranger, or respectful/formal "
         "relationship. Keep all forms in one register and never mix ЧИ with ТАНЫ "
         "forms in the same relationship."
-        "\nWrite every Mongolian translation in ALL CAPS. Preserve Korean/Japanese SFX and sound-effect characters exactly as they appear; do not translate or remove them."
+        "\nWrite every Mongolian translation in ALL CAPS. Preserve every small graphic SFX exactly as it appears in the source; do not translate, transliterate, romanize, or remove it. If unsure whether text is a graphic SFX, preserve it unchanged."
     ),
     "ero_doujinshi_mode": False,
     "ocr_correction": False,
@@ -649,6 +649,20 @@ def get_saved_settings() -> dict[str, Any]:
             for key in settings:
                 if key in saved_config:
                     settings[key] = saved_config[key]
+
+            # The old one-step vision prompt translated graphic SFX too easily.
+            # Migrate Mongolian projects to OCR-then-translation, where the
+            # source text can be explicitly preserved as a separate field.
+            if (
+                settings.get("output_language") == "Mongolian"
+                and saved_config.get("translation_mode") == "one-step"
+            ):
+                settings["translation_mode"] = "two-step"
+            if (
+                settings.get("batch_output_language") == "Mongolian"
+                and saved_config.get("translation_mode") == "one-step"
+            ):
+                settings["translation_mode"] = "two-step"
 
             if "provider_models" not in settings:
                 settings["provider_models"] = DEFAULT_SETTINGS["provider_models"].copy()

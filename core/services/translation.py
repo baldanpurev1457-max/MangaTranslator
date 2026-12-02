@@ -269,7 +269,8 @@ The items are image crops labeled `Crop 1:`, `Crop 2:`, and so on. Transcribe ea
 - **Length:** Each translation is typeset back into the space the original text occupied, so keep it about as compact as the source, and prefer the shorter of two equally good phrasings.
 - **Split Bubbles:** A sentence often runs across consecutive bubbles. Keep each fragment in its own numbered slot (never merge slots or leave one empty), and do not add ellipses at the break unless the source has them.
 - **Names & Honorifics:** Spell names and recurring terms the same way every time, following earlier pages when they are provided. Adapt or drop honorifics the way natural {output_language} would, unless the custom instructions say otherwise.{furigana_rule}
-- **Vocalizations:** Render laughs, gasps, grunts, and stutters phonetically in {output_language} spelling, keeping their length and rhythm.
+- **Vocalizations:** Render spoken laughs, gasps, grunts, and stutters phonetically in {output_language} spelling, keeping their length and rhythm. This does not apply to small graphic SFX.
+- **Graphic SFX pass-through:** Do not translate, transliterate, romanize, or remove small graphic sound effects, impact words, Korean/Japanese SFX, or stylized action marks. For an SFX crop, copy its transcription exactly as the translation. If uncertain whether a crop is dialogue or a graphic SFX, preserve the source text unchanged.
 - **Pass-Through:** Return an item unchanged when it is already in {output_language} or consists only of punctuation or symbols (`!?`, `♥`, `...`).
 - **Punctuation:** Write ellipses as periods (`...`, or `......` for a long pause) and never as the `…` character, keeping their relative length. Use quotation marks only where the source has them.
 {failed_rule}"""
@@ -280,8 +281,8 @@ The items are image crops labeled `Crop 1:`, `Crop 2:`, and so on. Transcribe ea
 Style each translation with markdown according to what the text is. Bold or italic markers in a transcription show that the source lettering was heavier or slanted; treat them as evidence of how the line is delivered, not as formatting to copy.
 - **Spoken dialogue and narration:** plain text. Within it, use `*italic*` for a word the speaker stresses and `**bold**` for a word or line that is shouted.
 - **Thoughts and voices heard through a device (phone, radio, TV):** `*italic*`.
-- **Sound effects** (audible: impacts, noises, cries): the {output_language} onomatopoeia in `**bold**`{example("**THUD**, **CLANG**")}.
-- **Mimetic effects** (silent states, moods, and actions): a short verb or adjective in `*italic*` with no final period{example("*stare*, *twitch*")}.
+- **Graphic sound effects:** keep the exact source lettering unchanged; do not translate or romanize it. Do not add `**bold**` unless those markers already belong to the source transcription.
+- **Spoken vocalizations in dialogue:** may be rendered phonetically in natural {output_language}; this rule is separate from graphic SFX.
 - `***bold-italic***` is reserved for the loudest, climactic screams and sound effects.
 When the evidence for a type is unclear, use plain text."""
     )
