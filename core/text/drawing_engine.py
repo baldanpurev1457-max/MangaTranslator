@@ -251,7 +251,10 @@ def draw_layout(
 
         num_lines = len(final_lines_data)
         if num_lines > 0:
-            total_visual_height = (
+            # Center the actual layout block, not only the font ascent/descent
+            # estimate. This keeps multi-line text visually centered inside the
+            # original textbox.
+            total_visual_height = layout_data.get("block_height") or (
                 (num_lines - 1) * final_line_height
                 - final_metrics.fAscent
                 + final_metrics.fDescent

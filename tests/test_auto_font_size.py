@@ -148,7 +148,12 @@ def test_page_glyph_size_needs_enough_ink_to_trust(monkeypatch, lone_bubble):
 
 
 def test_auto_font_size_follows_original_lettering_within_limits():
-    expected = round(pipeline.AUTO_FONT_CJK_GLYPH_RATIO * 24 / CAP_HEIGHT_RATIO)
+    expected = round(
+        pipeline.AUTO_FONT_VISUAL_BOOST
+        * pipeline.AUTO_FONT_CJK_GLYPH_RATIO
+        * 24
+        / CAP_HEIGHT_RATIO
+    )
 
     assert _resolve(24) == expected
     assert _resolve(24, max_font=20) == 20
@@ -156,7 +161,9 @@ def test_auto_font_size_follows_original_lettering_within_limits():
 
 
 def test_auto_font_size_matches_non_cjk_lettering_at_full_size():
-    assert _resolve(24, input_language="English") == round(24 / CAP_HEIGHT_RATIO)
+    assert _resolve(24, input_language="English") == round(
+        pipeline.AUTO_FONT_VISUAL_BOOST * 24 / CAP_HEIGHT_RATIO
+    )
 
 
 def test_auto_font_size_disabled_keeps_max():
@@ -164,7 +171,12 @@ def test_auto_font_size_disabled_keeps_max():
 
 
 def test_auto_font_size_assumes_typical_lettering_when_nothing_is_measurable():
-    expected = round(pipeline.AUTO_FONT_TYPICAL_CAP_HEIGHT * 2.0 / CAP_HEIGHT_RATIO)
+    expected = round(
+        pipeline.AUTO_FONT_VISUAL_BOOST
+        * pipeline.AUTO_FONT_TYPICAL_CAP_HEIGHT
+        * 2.0
+        / CAP_HEIGHT_RATIO
+    )
 
     assert _resolve(None, processing_scale=2.0) == expected
 

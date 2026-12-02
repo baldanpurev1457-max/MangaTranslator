@@ -1,0 +1,13 @@
+.git
+.venv
+venv
+venv_old
+__pycache__
+*.pyc
+*.log
+models/*
+!models/models_are_downloaded_here.txt
+outputs
+output
+tests
+.modal

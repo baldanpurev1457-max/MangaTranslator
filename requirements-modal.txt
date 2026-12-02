@@ -1,3 +1,4 @@
+# Modal GPU profile. PyTorch and torchvision come from the CUDA base image.
 fonttools>=4.56.0
 gradio>=6.30.0,<7
 huggingface-hub>=0.28.0

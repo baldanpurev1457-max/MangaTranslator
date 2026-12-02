@@ -140,17 +140,17 @@ class RenderingConfig:
     """Configuration for rendering translated text."""
 
     font_dir: str = "./fonts"
-    max_font_size: int = 32
-    min_font_size: int = 8
+    max_font_size: int = 36
+    min_font_size: int = 16
     auto_font_size: bool = True
-    line_spacing_mult: float = 1.0
+    line_spacing_mult: float = 0.85
     use_ligatures: bool = False
     hyphenate_before_scaling: bool = True
     hyphenation_min_word_length: int = 8
     # Set per render from the output language; not a user setting.
     hyphenation_language: str = ""
     badness_exponent: float = 3.0
-    padding_pixels: float = 4.0
+    padding_pixels: float = 2.0
     outline_ratio: float = 0.0
     supersampling_factor: int = 4
     detach_trailing_punctuation: bool = True
@@ -173,7 +173,7 @@ class OutsideTextConfig:
     huggingface_token: str = ""
     # flux_klein_9b, flux_klein_4b, flux_kontext, flux3_klein, fibo2_edit_turbo,
     # qwen_image_2_1_turbo, lama_manga, opencv, none
-    inpainting_method: str = "flux_klein_4b"
+    inpainting_method: str = "lama_manga"
     flux_backend: str = "sdnq"  # "sdcpp", "sdnq", "nunchaku"; see FLUX_METHOD_BACKENDS
     flux_low_vram: bool = False  # Force CPU group offload for SDNQ
     flux_sdnq_quant: str = "4bit"
@@ -196,18 +196,18 @@ class OutsideTextConfig:
     osb_recover_missed_text: bool = True
     osb_font_dir: str | None = None  # None = the main font
     osb_max_font_size: int = 64
-    osb_min_font_size: int = 10
+    osb_min_font_size: int = 14
     osb_use_ligatures: bool = False
     osb_outline_ratio: float = 0.15
-    osb_line_spacing: float = 1.0
-    osb_padding_pixels: float = 4.0
+    osb_line_spacing: float = 0.9
+    osb_padding_pixels: float = 2.0
     osb_auto_vertical_text: bool = True
     osb_vertical_line_spacing_mult: float = 1.0
     osb_vertical_font_size_mult: float = 1.0
-    bbox_expansion_percent_width: float = 0.1
-    bbox_expansion_percent_height: float = 0.1
-    osb_render_expansion_narrow_multiplier: float = 1.0
-    osb_render_expansion_tiny_multiplier: float = 1.0
+    bbox_expansion_percent_width: float = 0.25
+    bbox_expansion_percent_height: float = 0.25
+    osb_render_expansion_narrow_multiplier: float = 1.8
+    osb_render_expansion_tiny_multiplier: float = 2.0
     osb_render_expansion_aspect_ratio_threshold: float = 0.4
     osb_render_expansion_area_ratio_threshold: float = 0.005
     text_box_proximity_ratio: float = 0.02  # Share of the shorter image side

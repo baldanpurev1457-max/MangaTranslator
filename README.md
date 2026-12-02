@@ -1,3 +1,14 @@
+---
+title: Moonhwa MangaTranslator MN
+emoji: 📚
+colorFrom: purple
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+license: apache-2.0
+---
+
 <p align="center">
   <a href="README.md">English</a> |
   <a href="docs/translations/zh/README.md">简体中文</a> |

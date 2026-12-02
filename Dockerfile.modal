@@ -10,12 +10,15 @@ ENV DEBIAN_FRONTEND=noninteractive \
     OMP_NUM_THREADS=4
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    git libegl1 libgl1 libglib2.0-0 libgomp1 fonts-noto-core \
+    git libegl1 libgl1 libglib2.0-0 libgomp1 fonts-noto-core fonts-open-sans \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY requirements-modal.txt .
 
+# Open Sans Condensed Bold supports Mongolian Cyrillic and is substantially
+# narrower than Noto Sans. It is also the regular manga face so translated
+# lines retain the source's bold comic lettering without shrinking excessively.
 RUN python -m pip install --upgrade pip setuptools wheel \
     && python -m pip install --index-url https://download.pytorch.org/whl/cu128 torchvision==0.24.1 \
     && while IFS= read -r req; do \
@@ -24,7 +27,9 @@ RUN python -m pip install --upgrade pip setuptools wheel \
        done < requirements-modal.txt \
     && python -m pip install --no-deps "ultralytics>=8.3.94" \
     && mkdir -p /app/fonts/NotoSans \
-    && cp /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf /app/fonts/NotoSans/ \
-    && cp /usr/share/fonts/truetype/noto/NotoSans-Bold.ttf /app/fonts/NotoSans/
+    && cp /usr/share/fonts/truetype/open-sans/OpenSans-CondBold.ttf \
+        /app/fonts/NotoSans/MoonhwaManga-Regular.ttf \
+    && cp /usr/share/fonts/truetype/open-sans/OpenSans-CondBold.ttf \
+        /app/fonts/NotoSans/MoonhwaManga-Bold.ttf
 
 EXPOSE 7860

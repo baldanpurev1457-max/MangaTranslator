@@ -17,13 +17,14 @@ CONFIG_FILE = (
 
 PROVIDER_MODELS: dict[str, list[str]] = {
     "Google": [
+        # Moonhwa default: free-tier model. Paid models are never selected automatically.
+        "gemini-3.5-flash-lite",
         "gemini-4-neon",
         "gemini-4-hydrogen",
         "gemini-4-carbon",
         "gemini-4-argon",
         "gemini-3.8-flash",
         "gemini-3.6-flash",
-        "gemini-3.5-flash-lite",
         "gemini-3.1-pro-preview",
         "gemini-3.1-flash-lite",
         "gemini-3-flash-preview",
@@ -186,9 +187,9 @@ DEFAULT_SETTINGS = {
         "OpenRouter": None,
         "OpenAI-Compatible": None,
     },
-    "input_language": "Japanese",
-    "output_language": "English",
-    "reading_direction": "rtl",
+    "input_language": "English",
+    "output_language": "Mongolian",
+    "reading_direction": "ltr",
     "translation_mode": "one-step",
     "ocr_method": "LLM",
     "confidence": 0.6,
@@ -209,21 +210,21 @@ DEFAULT_SETTINGS = {
     "top_p": DEFAULT_PROVIDER_SAMPLING["top_p"],
     "top_k": DEFAULT_PROVIDER_SAMPLING["top_k"],
     "max_tokens": 32768,
-    "max_font_size": 32,
-    "min_font_size": 8,
+    "max_font_size": 36,
+    "min_font_size": 16,
     "auto_font_size": True,
-    "line_spacing_mult": 1.0,
+    "line_spacing_mult": 0.85,
     "use_ligatures": False,
     "hyphenate_before_scaling": True,
     "hyphenation_min_word_length": 8,
     "badness_exponent": 3.0,
-    "padding_pixels": 4.0,
+    "padding_pixels": 2.0,
     "supersampling_factor": 4,
     "detach_trailing_punctuation": True,
     "auto_vertical_text": True,
     "vertical_line_spacing_mult": 1.0,
     "vertical_font_size_mult": 1.0,
-    "font_pack": None,
+    "font_pack": "NotoSans",
     "verbose": False,
     "jpeg_quality": 95,
     "png_compression": 2,
@@ -244,26 +245,47 @@ DEFAULT_SETTINGS = {
     "use_custom_sampling": True,
     "image_detail": "auto",  # OpenAI models (auto/original/high/low)
     # Gemini before 3 (auto/high/medium/low); newer models use the per-image fields
-    "media_resolution": "auto",
-    "media_resolution_bubbles": "auto",  # Gemini 3+ and SpaceXAI
-    "media_resolution_context": "auto",  # Gemini 3+ and SpaceXAI
+    "media_resolution": "low",
+    "media_resolution_bubbles": "low",  # Gemini 3+ and SpaceXAI
+    "media_resolution_context": "low",  # Gemini 3+ and SpaceXAI
     "auto_scale": True,
     "split_long_strips": True,
-    "send_full_page_context": True,
+    "send_full_page_context": False,
     "whiteout_conjoined_bubbles": True,
-    "special_instructions": "",
+    "special_instructions": (
+        "Use concise, natural Mongolian. Keep each translation close to the source "
+        "text's length so it fits the original lettering area. Preserve the full "
+        "meaning and names, but do not add explanations, filler, or repeated wording.\n"
+        "Ju Geonhwi -> Жү Гонхви\n"
+        "Murim -> Мурим\n"
+        "sword -> сэлэм\n"
+        "with every sweep of his sword -> сэлмээ далайх бүрдээ\n"
+        "Never invent a Mongolian word. Use standard dictionary spelling and grammar. "
+        "Do not copy English word order or translate idioms literally: rewrite each line "
+        "as natural Mongolian a native speaker would actually say, with correct case "
+        "endings, tense, particles, and subject/object order. Preserve the speaker's "
+        "meaning and emotion. Perform a second self-check: fix Mongolian grammar, "
+        "spelling, case endings, awkward calques, and unnatural word choices before "
+        "returning the final translation. Infer the relationship and ages from the "
+        "full page: use ЧИ/ЧАМАЙГ/ЧАМАД/ЧИНИЙ/ЧАМТАЙ/ЧАМ ШИГ for a child, peer, "
+        "younger person, close or informal relationship; use ТА/ТАНЫГ/ТАНД/ТАНЫ/"
+        "ТАНТАЙ/ТА ШИГ only for an adult, elder, stranger, or respectful/formal "
+        "relationship. Keep all forms in one register and never mix ЧИ with ТАНЫ "
+        "forms in the same relationship."
+        "\nWrite every Mongolian translation in ALL CAPS. Preserve Korean/Japanese SFX and sound-effect characters exactly as they appear; do not translate or remove them."
+    ),
     "ero_doujinshi_mode": False,
     "ocr_correction": False,
     "force_cache_translations": False,
     "overlap_llm_with_inpaint": True,
     "upscale_method": "model_lite",  # "model", "model_lite", "lanczos", or "none"
     "bubble_min_side_pixels": 128,
-    "context_image_max_side_pixels": 1024,
+    "context_image_max_side_pixels": 768,
     "osb_min_side_pixels": 128,
-    "outside_text_enabled": False,
+    "outside_text_enabled": True,
     "outside_text_seed": 1,
     "outside_text_huggingface_token": "",
-    "outside_text_inpainting_method": "flux_klein_4b",
+    "outside_text_inpainting_method": "lama_manga",
     "outside_text_flux_backend": "sdnq",
     "outside_text_flux_low_vram": False,
     "outside_text_flux_sdnq_quant": "4bit",
@@ -283,19 +305,19 @@ DEFAULT_SETTINGS = {
     "outside_text_page_filter_margin_threshold": 0.1,
     "outside_text_page_filter_min_area_ratio": 0.05,
     "outside_text_min_area_ignore_ratio": 0.0,
-    "outside_text_bbox_expansion_percent_width": 0.1,
-    "outside_text_bbox_expansion_percent_height": 0.1,
-    "outside_text_osb_render_expansion_narrow_multiplier": 1.0,
-    "outside_text_osb_render_expansion_tiny_multiplier": 1.0,
+    "outside_text_bbox_expansion_percent_width": 0.25,
+    "outside_text_bbox_expansion_percent_height": 0.25,
+    "outside_text_osb_render_expansion_narrow_multiplier": 1.8,
+    "outside_text_osb_render_expansion_tiny_multiplier": 2.0,
     "outside_text_osb_render_expansion_aspect_ratio_threshold": 0.4,
     "outside_text_osb_render_expansion_area_ratio_threshold": 0.005,
     "outside_text_osb_font_pack": "",
     "outside_text_osb_max_font_size": 64,
-    "outside_text_osb_min_font_size": 10,
+    "outside_text_osb_min_font_size": 14,
     "outside_text_osb_use_ligatures": False,
     "outside_text_osb_outline_ratio": 0.15,
-    "outside_text_osb_line_spacing": 1.0,
-    "outside_text_osb_padding_pixels": 4.0,
+    "outside_text_osb_line_spacing": 0.9,
+    "outside_text_osb_padding_pixels": 2.0,
     "outside_text_osb_auto_vertical_text": True,
     "outside_text_osb_vertical_line_spacing_mult": 1.0,
     "outside_text_osb_vertical_font_size_mult": 1.0,
@@ -307,17 +329,37 @@ DEFAULT_SETTINGS = {
 }
 
 DEFAULT_BATCH_SETTINGS = {
-    "batch_input_language": "Japanese",
-    "batch_output_language": "English",
-    "batch_font_pack": None,
-    "batch_special_instructions": "",
+    "batch_input_language": "English",
+    "batch_output_language": "Mongolian",
+    "batch_font_pack": "NotoSans",
+    "batch_special_instructions": (
+        "Use concise, natural Mongolian. Keep each translation close to the source "
+        "text's length so it fits the original lettering area. Preserve the full "
+        "meaning and names, but do not add explanations, filler, or repeated wording.\n"
+        "Ju Geonhwi -> Жү Гонхви\n"
+        "Murim -> Мурим\n"
+        "sword -> сэлэм\n"
+        "with every sweep of his sword -> сэлмээ далайх бүрдээ\n"
+        "Never invent a Mongolian word. Use standard dictionary spelling and grammar. "
+        "Do not copy English word order or translate idioms literally: rewrite each line "
+        "as natural Mongolian a native speaker would actually say, with correct case "
+        "endings, tense, particles, and subject/object order. Preserve the speaker's "
+        "meaning and emotion. Perform a second self-check: fix Mongolian grammar, "
+        "spelling, case endings, awkward calques, and unnatural word choices before "
+        "returning the final translation. Infer the relationship and ages from the "
+        "full page: use ЧИ/ЧАМАЙГ/ЧАМАД/ЧИНИЙ/ЧАМТАЙ/ЧАМ ШИГ for a child, peer, "
+        "younger person, close or informal relationship; use ТА/ТАНЫГ/ТАНД/ТАНЫ/"
+        "ТАНТАЙ/ТА ШИГ only for an adult, elder, stranger, or respectful/formal "
+        "relationship. Keep all forms in one register and never mix ЧИ with ТАНЫ "
+        "forms in the same relationship."
+    ),
     "batch_ero_doujinshi_mode": False,
-    "batch_parallel_requests": 1,
+    "batch_parallel_requests": 4,
     "batch_parallel_within_pages": False,
     "batch_overlap_llm_with_inpaint": True,
     "batch_retry_failed_once": True,
     "batch_previous_context_image_count": 0,
-    "batch_previous_context_text_count": 3,
+    "batch_previous_context_text_count": 0,
     "batch_terminology_memory": True,
 }
 

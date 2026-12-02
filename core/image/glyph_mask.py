@@ -38,7 +38,7 @@ TONE_SIGMA_RADII = 3
 # Text the OSB model missed: letters merge into one region when the gap between them
 # is within this share of the larger one's letter size. Wider gaps reach art beside
 # the text, and verifying merged regions as one lets that art through
-TEXT_GROUP_GAP = 0.4
+TEXT_GROUP_GAP = 0.28
 # Specks and regions smaller than these areas (pixels at the reference scale) are noise
 MIN_LETTER_AREA = 20
 MIN_TEXT_AREA = 150
