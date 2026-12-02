@@ -1936,6 +1936,21 @@ def _is_graphic_sfx_source(text: str, metadata: dict[str, Any]) -> bool:
     return 1 <= len(compact) <= 12 and compact.upper() == compact and " " not in source
 
 
+_MONGOLIAN_TERM_ALIASES = {
+    "манбудун": "Манбудун",
+    "мөнбүдүн": "Манбудун",
+    "мөнбудун": "Манбудун",
+    "манбүдүн": "Манбудун",
+}
+
+
+def _normalize_mongolian_terms(text: str) -> str:
+    """Collapse recurring OCR/LLM spellings to the series glossary spelling."""
+    for alias, canonical in _MONGOLIAN_TERM_ALIASES.items():
+        text = re.sub(rf"(?<!\w){re.escape(alias)}(?!\w)", canonical, text, flags=re.IGNORECASE)
+    return text
+
+
 def _proofread_mongolian_batch(
     config: TranslationConfig,
     source_texts: list[str],
@@ -1953,7 +1968,7 @@ def _proofread_mongolian_batch(
     if config.output_language.strip().lower() not in {"mongolian", "монгол", "монгол хэл"}:
         return drafts
     if len(source_texts) != len(drafts) or not drafts:
-        return drafts
+        return [_normalize_mongolian_terms(item) for item in drafts]
 
     immutable = {
         i + 1
@@ -1978,8 +1993,15 @@ def _proofread_mongolian_batch(
         "but never invent details or add explanations. Graphic SFX marked COPY_EXACTLY are immutable."
     )
     try:
-        response = _call_llm_endpoint(
+        editor_config = replace(
             config,
+            # The editor receives text only; high image reasoning here wastes
+            # latency without improving the already extracted crop.
+            reasoning_effort="medium",
+            max_tokens=min(config.max_tokens or 4096, 4096),
+        )
+        response = _call_llm_endpoint(
+            editor_config,
             [],
             prompt,
             debug,
@@ -1990,13 +2012,13 @@ def _proofread_mongolian_batch(
             response, len(drafts), f"{config.provider}-Proofread", debug
         )
         if any(item.startswith(f"[{config.provider}-Proofread:") for item in edited):
-            return drafts
+            return [_normalize_mongolian_terms(item) for item in drafts]
         for index in immutable:
             edited[index - 1] = source_texts[index - 1]
-        return edited
+        return [_normalize_mongolian_terms(item) for item in edited]
     except Exception as exc:
         log_message(f"Mongolian proofreading pass skipped: {exc}", verbose=debug)
-        return drafts
+        return [_normalize_mongolian_terms(item) for item in drafts]
 
 
 def call_translation_api_batch(
