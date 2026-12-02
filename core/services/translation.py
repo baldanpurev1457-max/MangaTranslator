@@ -6,6 +6,7 @@ from collections.abc import Callable
 from concurrent.futures import Future
 from concurrent.futures import TimeoutError as FutureTimeoutError
 from io import BytesIO
+from dataclasses import replace
 from typing import Any, TypeVar
 
 import cv2
@@ -2009,6 +2010,7 @@ def call_translation_api_batch(
     previous_context_texts: list[list[str]] | None = None,
     ocr_texts_output: list[str] | None = None,
     debug: bool = False,
+    _rate_limit_fallback_attempted: bool = False,
 ) -> list[str]:
     """
     Generates prompts and calls the appropriate LLM API endpoint based on the provider and mode
@@ -2347,7 +2349,42 @@ Transcribe each crop, then translate that transcription into {output_language}.{
             raise TranslationError(
                 f"Unknown translation_mode specified in config: {translation_mode}"
             )
-    except TranslationError:
+    except TranslationError as exc:
+        # Free-tier Gemini Pro can exhaust its token quota. Retry the same page
+        # once with the lightweight model so the UI does not fail completely.
+        # This is deliberately limited to one fallback and never loops.
+        error_text = str(exc).lower()
+        if (
+            not _rate_limit_fallback_attempted
+            and provider == "Google"
+            and "429" in error_text
+            and "rate" in error_text
+            and model_name == "gemini-3.1-pro-preview"
+        ):
+            log_message(
+                "Google Pro quota exhausted; retrying with gemini-3.5-flash-lite",
+                always_print=True,
+            )
+            fallback_config = replace(
+                config,
+                model_name="gemini-3.5-flash-lite",
+                media_resolution_bubbles="low",
+                media_resolution_context="low",
+                send_full_page_context=False,
+            )
+            return call_translation_api_batch(
+                fallback_config,
+                images_b64,
+                full_image_b64,
+                mime_types,
+                full_image_mime_type,
+                bubble_metadata,
+                previous_context_images=previous_context_images,
+                previous_context_texts=previous_context_texts,
+                ocr_texts_output=ocr_texts_output,
+                debug=debug,
+                _rate_limit_fallback_attempted=True,
+            )
         raise
     except (ValueError, RuntimeError) as e:
         log_message(f"Translation error: {e}", always_print=True)
