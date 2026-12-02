@@ -1,0 +1,30 @@
+FROM pytorch/pytorch:2.9.1-cuda12.8-cudnn9-runtime
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    GRADIO_SERVER_NAME=0.0.0.0 \
+    GRADIO_SERVER_PORT=7860 \
+    HF_HOME=/cache/huggingface \
+    OPENBLAS_NUM_THREADS=4 \
+    OMP_NUM_THREADS=4
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git libegl1 libgl1 libglib2.0-0 libgomp1 fonts-noto-core \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY requirements-modal.txt .
+
+RUN python -m pip install --upgrade pip setuptools wheel \
+    && python -m pip install --index-url https://download.pytorch.org/whl/cu128 torchvision==0.24.1 \
+    && while IFS= read -r req; do \
+         case "$req" in ""|\#*) continue ;; esac; \
+         python -m pip install "$req"; \
+       done < requirements-modal.txt \
+    && python -m pip install --no-deps "ultralytics>=8.3.94" \
+    && mkdir -p /app/fonts/NotoSans \
+    && cp /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf /app/fonts/NotoSans/ \
+    && cp /usr/share/fonts/truetype/noto/NotoSans-Bold.ttf /app/fonts/NotoSans/
+
+EXPOSE 7860
