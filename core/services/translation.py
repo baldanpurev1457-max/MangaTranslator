@@ -2157,7 +2157,6 @@ def call_translation_api_batch(
                 images_b64,
                 mime_types,
                 bubble_metadata,
-                glossary_terms,
                 debug,
                 prompt_cache_key=session_prompt_cache_key,
             )
@@ -2365,6 +2364,7 @@ Transcribe each crop, then translate that transcription into {output_language}.{
                 ocr_texts,
                 translations,
                 bubble_metadata,
+                glossary_terms,
                 debug,
                 prompt_cache_key=session_prompt_cache_key,
             )
