@@ -1956,6 +1956,7 @@ def _proofread_mongolian_batch(
     source_texts: list[str],
     drafts: list[str],
     bubble_metadata: list[dict[str, Any]],
+    glossary_terms: dict[str, str] | None = None,
     debug: bool = False,
     prompt_cache_key: str | None = None,
 ) -> list[str]:
@@ -1986,7 +1987,15 @@ def _proofread_mongolian_batch(
         "Fix literal machine translation, malformed words, and awkward syntax. Use standard "
         "forms such as `үүнд бүү эргэлз`, `зарагдах`, `хувь тавилан`, `хэвээр үлдлээ`, and "
         "`хүч чадал миний амийг аврах байсан ч` when applicable. For TYPE=GRAPHIC_SFX_COPY_EXACTLY, "
-        "return SOURCE exactly; never translate or romanize it.\n\n" + "\n".join(lines)
+        "return SOURCE exactly; never translate or romanize it.\n\n"
+        + (
+            "LOCKED SERIES GLOSSARY (always reuse these exact translations):\n"
+            + "\n".join(f"- {src} -> {dst}" for src, dst in (glossary_terms or {}).items())
+            + "\n\n"
+            if glossary_terms
+            else ""
+        )
+        + "\n".join(lines)
     )
     system = (
         "You are a professional Mongolian comic editor. Correct grammar and orthography, "
@@ -2148,6 +2157,7 @@ def call_translation_api_batch(
                 images_b64,
                 mime_types,
                 bubble_metadata,
+                glossary_terms,
                 debug,
                 prompt_cache_key=session_prompt_cache_key,
             )
@@ -2285,6 +2295,7 @@ Translate each item under `## INPUT DATA` into {output_language}.{special_instru
                 extracted_texts,
                 combined_results,
                 bubble_metadata,
+                glossary_terms,
                 debug,
                 prompt_cache_key=session_prompt_cache_key,
             )
