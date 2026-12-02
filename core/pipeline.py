@@ -1655,6 +1655,14 @@ def _render_translations(
     ):
         _raise_if_cancelled(cancellation_manager)
         text = _proofread_mongolian_text(text, config.translation.output_language)
+        if config.translation.output_language.strip().lower() in {
+            "mongolian",
+            "монгол",
+            "монгол хэл",
+        }:
+            # Apply the user's lettering convention only after proofreading.
+            # SFX that is restored by _render_action never reaches rendering.
+            text = text.upper()
         bubble["translation"] = text
         bbox = bubble["bbox"]
         is_outside_text = bubble.get("is_outside_text", False)
@@ -1694,7 +1702,6 @@ def _render_translations(
             continue
 
         if is_outside_text:
-            text = text.upper()
             bubble["translation"] = text
             rendered = _render_outside_text(
                 image, bubble, text, str(i + 1), config, sizes, osb_attempts[i]

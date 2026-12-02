@@ -272,7 +272,7 @@ DEFAULT_SETTINGS = {
         "ТАНТАЙ/ТА ШИГ only for an adult, elder, stranger, or respectful/formal "
         "relationship. Keep all forms in one register and never mix ЧИ with ТАНЫ "
         "forms in the same relationship. Proofread every line using standard Mongolian orthography; use `үүнд бүү эргэлз`, `зарагдах`, `хувь тавилан`, and `хэвээр үлдлээ` rather than malformed variants. Do not translate small graphic SFX; copy Korean/Japanese SFX exactly."
-        "\nUse normal Mongolian capitalization, not ALL CAPS. Before returning, proofread every line against standard Mongolian orthography. Use `үүнд бүү эргэлз`, `зарагдах`, `хувь тавилан`, `хэвээр үлдлээ`, and `хүч чадал миний амийг аврах байсан ч` when those meanings occur. Preserve every small graphic SFX exactly as it appears in the source; do not translate, transliterate, romanize, or remove it. If unsure whether text is a graphic SFX, preserve it unchanged."
+        "\nWrite every Mongolian translation in ALL CAPS. Proofread every line against standard Mongolian orthography before converting it to caps. Use `үүнд бүү эргэлз`, `зарагдах`, `хувь тавилан`, `хэвээр үлдлээ`, and `хүч чадал миний амийг аврах байсан ч` when those meanings occur. Preserve every small graphic SFX exactly as it appears in the source; do not translate, transliterate, romanize, or remove it. If unsure whether text is a graphic SFX, preserve it unchanged."
     ),
     "ero_doujinshi_mode": False,
     "ocr_correction": False,
