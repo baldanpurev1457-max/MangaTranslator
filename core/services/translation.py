@@ -1028,7 +1028,24 @@ def _parse_llm_response_unified(
             re.MULTILINE | re.DOTALL,
         )
 
-        matches = pattern.findall(_strip_code_fences(response_text))
+        cleaned_response = _strip_code_fences(response_text)
+        matches = pattern.findall(cleaned_response)
+
+        # Gemini occasionally wraps list numbers in Markdown (`**1.** text`),
+        # uses a closing parenthesis (`1) text`), or returns a single item
+        # without a number despite the prompt.  Keep the strict parser first,
+        # then use a conservative line fallback so one formatting quirk does
+        # not turn every bubble into a fatal "Missing item 1" result.
+        if not matches:
+            fallback_pattern = re.compile(
+                r"^\s*(?:[*_`#>-]+\s*)?(?:[*_`]+\s*)?(\d+)\s*[.):：]\s*(.*?)\s*$",
+                re.MULTILINE,
+            )
+            matches = fallback_pattern.findall(cleaned_response)
+        if not matches and total_elements == 1:
+            single = cleaned_response.strip()
+            if single and not re.fullmatch(r"(?:NEW TERMS|GLOSSARY)\s*:?", single, re.I):
+                matches = [("1", single)]
         result_dict = {}
 
         for num_str, text in matches:
