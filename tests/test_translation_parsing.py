@@ -13,6 +13,7 @@ from core.services.translation import (
     _check_ocr_failure,
     _format_previous_context_texts,
     _join_ocr_lines,
+    _is_graphic_sfx_source,
     _pair_context_lines,
     _parse_llm_response_unified,
     _parse_rosetta_response,
@@ -29,6 +30,20 @@ def test_parse_numbered_list():
         "Quoted",
         "Spaced",
     ]
+
+
+@pytest.mark.parametrize(
+    ("source", "metadata", "expected"),
+    [
+        ("ドン", {"is_outside_text": True}, True),
+        ("쾅", {"is_outside_text": True}, True),
+        ("THUD", {"is_outside_text": True}, True),
+        ("A long narration sentence", {"is_outside_text": True}, False),
+        ("ドン", {"is_outside_text": False}, False),
+    ],
+)
+def test_graphic_sfx_source_detection(source, metadata, expected):
+    assert _is_graphic_sfx_source(source, metadata) is expected
 
 
 @pytest.mark.parametrize(

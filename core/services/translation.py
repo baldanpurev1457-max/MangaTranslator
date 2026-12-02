@@ -1922,6 +1922,82 @@ def _split_one_step_lines(raw_lines: list[str]) -> tuple[list[str], list[str]]:
     return ocr_texts, translations
 
 
+def _is_graphic_sfx_source(text: str, metadata: dict[str, Any]) -> bool:
+    """Conservative source-side SFX detector used by the proofreading pass."""
+    if not metadata.get("is_outside_text", False):
+        return False
+    source = (text or "").strip()
+    if not source:
+        return False
+    if re.search(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]", source):
+        return True
+    compact = re.sub(r"[^A-Za-z]", "", source)
+    return 1 <= len(compact) <= 12 and compact.upper() == compact and " " not in source
+
+
+def _proofread_mongolian_batch(
+    config: TranslationConfig,
+    source_texts: list[str],
+    drafts: list[str],
+    bubble_metadata: list[dict[str, Any]],
+    debug: bool = False,
+    prompt_cache_key: str | None = None,
+) -> list[str]:
+    """Run a safe second-pass Mongolian editor over a completed translation.
+
+    The pass is deliberately fail-open: malformed editor output never replaces
+    a usable draft. Graphic SFX are marked immutable and restored from OCR even
+    if the editor attempts to translate them.
+    """
+    if config.output_language.strip().lower() not in {"mongolian", "монгол", "монгол хэл"}:
+        return drafts
+    if len(source_texts) != len(drafts) or not drafts:
+        return drafts
+
+    immutable = {
+        i + 1
+        for i, (source, meta) in enumerate(zip(source_texts, bubble_metadata, strict=False))
+        if _is_graphic_sfx_source(source, meta)
+    }
+    lines = []
+    for i, (source, draft) in enumerate(zip(source_texts, drafts, strict=True), 1):
+        kind = "GRAPHIC_SFX_COPY_EXACTLY" if i in immutable else "DIALOGUE_OR_NARRATION"
+        lines.append(f"{i}: TYPE={kind} || SOURCE={source} || DRAFT={draft}")
+    prompt = (
+        "Edit the following comic translations into natural, grammatically correct "
+        "Mongolian. Return exactly one numbered line per item in the form `N: final text`, "
+        "with no notes. Preserve meaning, tense, case endings, register, names, and emotion. "
+        "Fix literal machine translation, malformed words, and awkward syntax. Use standard "
+        "forms such as `үүнд бүү эргэлз`, `зарагдах`, `хувь тавилан`, `хэвээр үлдлээ`, and "
+        "`хүч чадал миний амийг аврах байсан ч` when applicable. For TYPE=GRAPHIC_SFX_COPY_EXACTLY, "
+        "return SOURCE exactly; never translate or romanize it.\n\n" + "\n".join(lines)
+    )
+    system = (
+        "You are a professional Mongolian comic editor. Correct grammar and orthography, "
+        "but never invent details or add explanations. Graphic SFX marked COPY_EXACTLY are immutable."
+    )
+    try:
+        response = _call_llm_endpoint(
+            config,
+            [],
+            prompt,
+            debug,
+            system_prompt=system,
+            prompt_cache_key=prompt_cache_key,
+        )
+        edited = _parse_llm_response_unified(
+            response, len(drafts), f"{config.provider}-Proofread", debug
+        )
+        if any(item.startswith(f"[{config.provider}-Proofread:") for item in edited):
+            return drafts
+        for index in immutable:
+            edited[index - 1] = source_texts[index - 1]
+        return edited
+    except Exception as exc:
+        log_message(f"Mongolian proofreading pass skipped: {exc}", verbose=debug)
+        return drafts
+
+
 def call_translation_api_batch(
     config: TranslationConfig,
     images_b64: list[str],
@@ -2180,6 +2256,15 @@ Translate each item under `## INPUT DATA` into {output_language}.{special_instru
                 final_translations, ocr_failed_indices, total_elements, debug
             )
 
+            combined_results = _proofread_mongolian_batch(
+                config,
+                extracted_texts,
+                combined_results,
+                bubble_metadata,
+                debug,
+                prompt_cache_key=session_prompt_cache_key,
+            )
+
             if not _has_failed_items(combined_results, provider):
                 cache.set_translation(
                     cache_key,
@@ -2239,6 +2324,15 @@ Transcribe each crop, then translate that transcription into {output_language}.{
             )
 
             ocr_texts, translations = _split_one_step_lines(raw_lines)
+
+            translations = _proofread_mongolian_batch(
+                config,
+                ocr_texts,
+                translations,
+                bubble_metadata,
+                debug,
+                prompt_cache_key=session_prompt_cache_key,
+            )
 
             if new_terms:
                 _record_glossary_terms(glossary_path, new_terms, ocr_texts, debug)
