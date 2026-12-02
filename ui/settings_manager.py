@@ -271,8 +271,8 @@ DEFAULT_SETTINGS = {
         "younger person, close or informal relationship; use ТА/ТАНЫГ/ТАНД/ТАНЫ/"
         "ТАНТАЙ/ТА ШИГ only for an adult, elder, stranger, or respectful/formal "
         "relationship. Keep all forms in one register and never mix ЧИ with ТАНЫ "
-        "forms in the same relationship."
-        "\nWrite every Mongolian translation in ALL CAPS. Preserve every small graphic SFX exactly as it appears in the source; do not translate, transliterate, romanize, or remove it. If unsure whether text is a graphic SFX, preserve it unchanged."
+        "forms in the same relationship. Proofread every line using standard Mongolian orthography; use `үүнд бүү эргэлз`, `зарагдах`, `хувь тавилан`, and `хэвээр үлдлээ` rather than malformed variants. Do not translate small graphic SFX; copy Korean/Japanese SFX exactly."
+        "\nUse normal Mongolian capitalization, not ALL CAPS. Before returning, proofread every line against standard Mongolian orthography. Use `үүнд бүү эргэлз`, `зарагдах`, `хувь тавилан`, `хэвээр үлдлээ`, and `хүч чадал миний амийг аврах байсан ч` when those meanings occur. Preserve every small graphic SFX exactly as it appears in the source; do not translate, transliterate, romanize, or remove it. If unsure whether text is a graphic SFX, preserve it unchanged."
     ),
     "ero_doujinshi_mode": False,
     "ocr_correction": False,
@@ -351,7 +351,7 @@ DEFAULT_BATCH_SETTINGS = {
         "younger person, close or informal relationship; use ТА/ТАНЫГ/ТАНД/ТАНЫ/"
         "ТАНТАЙ/ТА ШИГ only for an adult, elder, stranger, or respectful/formal "
         "relationship. Keep all forms in one register and never mix ЧИ with ТАНЫ "
-        "forms in the same relationship."
+        "forms in the same relationship. Proofread every line using standard Mongolian orthography; use `үүнд бүү эргэлз`, `зарагдах`, `хувь тавилан`, and `хэвээр үлдлээ` rather than malformed variants. Do not translate small graphic SFX; copy Korean/Japanese SFX exactly."
     ),
     "batch_ero_doujinshi_mode": False,
     "batch_parallel_requests": 4,
