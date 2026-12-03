@@ -2083,18 +2083,8 @@ def _proofread_mongolian_batch(
         for i, (source, meta) in enumerate(zip(source_texts, bubble_metadata, strict=False))
         if _is_graphic_sfx_source(source, meta)
     }
-    if not any(
-        _needs_mongolian_proofread(source, draft, meta, glossary_terms or {})
-        for source, draft, meta in zip(source_texts, drafts, bubble_metadata, strict=False)
-    ):
-        # Easy pages are already safe enough for the deterministic cleanup and
-        # avoid an unnecessary second model call.
-        return [
-            _normalize_mongolian_terms(
-                _apply_contextual_mongolian_fixes(source, draft)
-            )
-            for source, draft in zip(source_texts, drafts, strict=True)
-        ]
+    # A short or well-formed draft is not proof that its meaning is correct.
+    # Review all dialogue together so references between bubbles are visible.
     lines = []
     for i, (source, draft) in enumerate(zip(source_texts, drafts, strict=True), 1):
         kind = "GRAPHIC_SFX_COPY_EXACTLY" if i in immutable else "DIALOGUE_OR_NARRATION"
@@ -2531,41 +2521,6 @@ Transcribe each crop, then translate that transcription into {output_language}.{
                 f"Unknown translation_mode specified in config: {translation_mode}"
             )
     except TranslationError as exc:
-        # Free-tier Gemini Pro can exhaust its token quota. Retry the same page
-        # once with the lightweight model so the UI does not fail completely.
-        # This is deliberately limited to one fallback and never loops.
-        error_text = str(exc).lower()
-        if (
-            not _rate_limit_fallback_attempted
-            and provider == "Google"
-            and "429" in error_text
-            and "rate" in error_text
-            and model_name == "gemini-3.1-pro-preview"
-        ):
-            log_message(
-                "Google Pro quota exhausted; retrying with gemini-3.5-flash-lite",
-                always_print=True,
-            )
-            fallback_config = replace(
-                config,
-                model_name="gemini-3.5-flash-lite",
-                media_resolution_bubbles="low",
-                media_resolution_context="low",
-                send_full_page_context=False,
-            )
-            return call_translation_api_batch(
-                fallback_config,
-                images_b64,
-                full_image_b64,
-                mime_types,
-                full_image_mime_type,
-                bubble_metadata,
-                previous_context_images=previous_context_images,
-                previous_context_texts=previous_context_texts,
-                ocr_texts_output=ocr_texts_output,
-                debug=debug,
-                _rate_limit_fallback_attempted=True,
-            )
         raise
     except (ValueError, RuntimeError) as e:
         log_message(f"Translation error: {e}", always_print=True)

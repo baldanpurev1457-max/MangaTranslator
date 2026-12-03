@@ -1572,7 +1572,11 @@ def _proofread_mongolian_text(text: str, output_language: str) -> str:
     )
     corrected = text
     for wrong, right in replacements:
-        corrected = corrected.replace(wrong, right)
+        # A substring replacement corrupts an already correct inflected word:
+        # "хувь тавилан" used to become "хувь тавиланан".
+        corrected = re.sub(
+            rf"(?<!\w){re.escape(wrong)}(?!\w)", right, corrected, flags=re.IGNORECASE
+        )
     return corrected
 
 
