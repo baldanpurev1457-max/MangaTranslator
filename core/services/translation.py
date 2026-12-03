@@ -266,7 +266,8 @@ The items are image crops labeled `Crop 1:`, `Crop 2:`, and so on. Transcribe ea
 - **Natural Mongolian:** Do not preserve English/Korean word order. Rebuild the sentence in idiomatic Mongolian with natural subject/object order, correct case endings, tense, particles, and connective words. Never choose a word merely because it resembles the source; choose the normal dictionary word a Mongolian editor would use. Idioms must be localized by meaning, not translated word-for-word.
 - **Pronoun register:** Use the full page to infer each speaker's age and relationship. Use informal ЧИ forms for children, peers, younger people, close friends, or clearly casual speech: ЧИ, ЧАМАЙГ, ЧАМАД, ЧИНИЙ, ЧАМТАЙ, ЧАМ ШИГ. Use respectful ТА forms only for adults/elders, strangers, authority, or formal distance: ТА, ТАНЫГ, ТАНД, ТАНЫ, ТАНТАЙ, ТА ШИГ. Keep the entire exchange in one register; never use ТА for a child merely because the English says “you,” and never mix ЧИ with ТАНЫ forms.
 - **Mandatory edit pass:** Before returning each line, silently read it as a native Mongolian speaker. If it sounds machine-translated, grammatically incomplete, overly literal, or uses an awkward word choice, rewrite it until it sounds natural while preserving the exact meaning and emotion.
-- **Mongolian orthography:** Apply standard Монгол хэлний зөв бичих дүрэм and natural case endings. Explicit corrections: `үүнд бүү эргэлз` (not `үүнийг бүү эргэлз`), `зарагдах` (not `зарагдх`), `хувь тавилан` (not `хувь тавил`), `хэвээр үлдлээ` (not `хэвээр үлдгээ`), and `хүч чадал миний амийг аврах байсан ч` (not `хүч чадал намайг амьд аврах байсан ч`). Use the corrected pattern whenever the same meaning appears.
+- **Mongolian orthography:** Apply standard Монгол хэлний зөв бичих дүрэм and natural case endings. Explicit corrections: `үүнд бүү эргэлз` (not `үүнийг бүү эргэлз`), `зарагдах` (not `зарагдх`), `хувь тавилан` (not `хувь тавил`), `хэвээр үлдлээ` (not `хэвээр үлдгээ`), `хүч чадал миний амийг аврах байсан ч` (not `хүч чадал намайг амьд аврах байсан ч`), `хувь тавилан` (not `хувь тавилананг`), `сул доройчуудыг` (not `сул доройхнуудыг`), and `амьд үлдээсэй` (not `амьл үлдэсэй`). Use the corrected pattern whenever the same meaning appears.
+- **Inflection audit:** Before returning a line, check every case ending and plural suffix against the sentence role. Use `-чууд/-чүүд` for people where appropriate, do not attach an extra accusative ending to an already complete noun phrase, and never accept a malformed vowel/consonant sequence just because it resembles the source. Re-read the whole sentence after each correction so the surrounding verb and case agree.
 - **Semantic coverage pass:** Do not drop or weaken the subject, object, condition, negation, time reference, threat, title, or cause-and-effect relationship merely to make a line shorter. After editing, compare the line with the source once more and restore every meaning-bearing detail in compact Mongolian.
 - **Length:** Each translation is typeset back into the space the original text occupied, so keep it about as compact as the source, and prefer the shorter of two equally good phrasings.
 - **Split Bubbles:** A sentence often runs across consecutive bubbles. Keep each fragment in its own numbered slot (never merge slots or leave one empty), and do not add ellipses at the break unless the source has them.
@@ -2024,9 +2025,10 @@ def _proofread_mongolian_batch(
         "Edit the following comic translations into natural, grammatically correct "
         "Mongolian. Return exactly one numbered line per item in the form `N: final text`, "
         "with no notes. Preserve meaning, tense, case endings, register, names, and emotion. "
-        "Fix literal machine translation, malformed words, and awkward syntax. Use standard "
-        "forms such as `үүнд бүү эргэлз`, `зарагдах`, `хувь тавилан`, `хэвээр үлдлээ`, and "
-        "`хүч чадал миний амийг аврах байсан ч` when applicable. For TYPE=GRAPHIC_SFX_COPY_EXACTLY, "
+        "Fix literal machine translation, malformed words, awkward syntax, and incorrect case or plural suffixes. "
+        "Use standard forms such as `үүнд бүү эргэлз`, `зарагдах`, `хувь тавилан`, `хэвээр үлдлээ`, "
+        "`сул доройчуудыг`, `амьд үлдээсэй`, and `хүч чадал миний амийг аврах байсан ч` when applicable. "
+        "Do not add an extra accusative ending to a complete phrase. For TYPE=GRAPHIC_SFX_COPY_EXACTLY, "
         "return SOURCE exactly; never translate or romanize it.\n\n"
         + (
             "LOCKED SERIES GLOSSARY (always reuse these exact translations):\n"
