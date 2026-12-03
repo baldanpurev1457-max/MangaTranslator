@@ -271,6 +271,7 @@ The items are image crops labeled `Crop 1:`, `Crop 2:`, and so on. Transcribe ea
 - **Length:** Each translation is typeset back into the space the original text occupied, so keep it about as compact as the source, and prefer the shorter of two equally good phrasings.
 - **Split Bubbles:** A sentence often runs across consecutive bubbles. Keep each fragment in its own numbered slot (never merge slots or leave one empty), and do not add ellipses at the break unless the source has them.
 - **Names & Honorifics:** Spell names and recurring terms the same way every time, following earlier pages when they are provided. Adapt or drop honorifics the way natural {output_language} would, unless the custom instructions say otherwise.{furigana_rule}
+- **Contextual Numbering:** Read numbered titles, ranks, code names, and combat designations in the scene's context. When the source says `number ten` as a designation, translate it as `дугаар арав` in Mongolian (not `арав дахь`); use the same `дугаар <number>` pattern for comparable designations. Only use ordinal wording when the source clearly means sequence or position.
 - **Vocalizations:** Render spoken laughs, gasps, grunts, and stutters phonetically in {output_language} spelling, keeping their length and rhythm. This does not apply to small graphic SFX.
 - **Graphic SFX pass-through:** Do not translate, transliterate, romanize, or remove small graphic sound effects, impact words, Korean/Japanese SFX, or stylized action marks. For an SFX crop, copy its transcription exactly as the translation. If uncertain whether a crop is dialogue or a graphic SFX, preserve the source text unchanged.
 - **Pass-Through:** Return an item unchanged when it is already in {output_language} or consists only of punctuation or symbols (`!?`, `♥`, `...`).
@@ -1943,12 +1944,44 @@ _MONGOLIAN_TERM_ALIASES = {
     "манбүдүн": "Манбудун",
 }
 
+_MONGOLIAN_NUMBER_WORDS = {
+    "zero": "тэг",
+    "one": "нэг",
+    "two": "хоёр",
+    "three": "гурав",
+    "four": "дөрөв",
+    "five": "тав",
+    "six": "зургаа",
+    "seven": "долоо",
+    "eight": "найм",
+    "nine": "ес",
+    "ten": "арав",
+}
+
 
 def _normalize_mongolian_terms(text: str) -> str:
     """Collapse recurring OCR/LLM spellings to the series glossary spelling."""
     for alias, canonical in _MONGOLIAN_TERM_ALIASES.items():
         text = re.sub(rf"(?<!\w){re.escape(alias)}(?!\w)", canonical, text, flags=re.IGNORECASE)
     return text
+
+
+def _apply_contextual_mongolian_fixes(source: str, draft: str) -> str:
+    """Apply only unambiguous source-conditioned wording fixes."""
+    source_norm = re.sub(r"\s+", " ", (source or "").strip().lower())
+    match = re.fullmatch(
+        r"(?:the\s+)?number\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten)[.!?]*",
+        source_norm,
+    )
+    if not match:
+        return draft
+    number = _MONGOLIAN_NUMBER_WORDS[match.group(1)]
+    return re.sub(
+        rf"\b(?:{re.escape(number)}\s+дахь|{re.escape(number)}дугаар|дугаар\s+{re.escape(number)})\b",
+        f"дугаар {number}",
+        draft,
+        flags=re.IGNORECASE,
+    )
 
 
 def _proofread_mongolian_batch(
@@ -1969,7 +2002,14 @@ def _proofread_mongolian_batch(
     if config.output_language.strip().lower() not in {"mongolian", "монгол", "монгол хэл"}:
         return drafts
     if len(source_texts) != len(drafts) or not drafts:
-        return [_normalize_mongolian_terms(item) for item in drafts]
+        return [
+            _normalize_mongolian_terms(
+                _apply_contextual_mongolian_fixes(
+                    source_texts[i] if i < len(source_texts) else "", item
+                )
+            )
+            for i, item in enumerate(drafts)
+        ]
 
     immutable = {
         i + 1
@@ -2021,13 +2061,22 @@ def _proofread_mongolian_batch(
             response, len(drafts), f"{config.provider}-Proofread", debug
         )
         if any(item.startswith(f"[{config.provider}-Proofread:") for item in edited):
-            return [_normalize_mongolian_terms(item) for item in drafts]
+            return [
+                _normalize_mongolian_terms(_apply_contextual_mongolian_fixes(source, item))
+                for source, item in zip(source_texts, drafts, strict=True)
+            ]
         for index in immutable:
             edited[index - 1] = source_texts[index - 1]
-        return [_normalize_mongolian_terms(item) for item in edited]
+        return [
+            _normalize_mongolian_terms(_apply_contextual_mongolian_fixes(source, item))
+            for source, item in zip(source_texts, edited, strict=True)
+        ]
     except Exception as exc:
         log_message(f"Mongolian proofreading pass skipped: {exc}", verbose=debug)
-        return [_normalize_mongolian_terms(item) for item in drafts]
+        return [
+            _normalize_mongolian_terms(_apply_contextual_mongolian_fixes(source, item))
+            for source, item in zip(source_texts, drafts, strict=True)
+        ]
 
 
 def call_translation_api_batch(
