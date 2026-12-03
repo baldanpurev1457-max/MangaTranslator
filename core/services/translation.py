@@ -1985,73 +1985,6 @@ def _apply_contextual_mongolian_fixes(source: str, draft: str) -> str:
     )
 
 
-def _mongolian_needs_quality_retry(text: str) -> bool:
-    """Detect common malformed inflections that should never reach lettering."""
-    value = (text or "").lower()
-    return bool(
-        re.search(
-            r"(?:\b\w+хнууд\w*\b|\b\w+анг\b|\bамьл\b|\bүлдэс(?:эй|эн)\b|"
-            r"\bзарагдх\w*\b|\bхувь тавил\b)",
-            value,
-        )
-    )
-
-
-def _apply_mongolian_cleanup(source: str, text: str) -> str:
-    return _normalize_mongolian_terms(_apply_contextual_mongolian_fixes(source, text))
-
-
-def _retry_mongolian_quality_gate(
-    config: TranslationConfig,
-    source_texts: list[str],
-    drafts: list[str],
-    immutable: set[int],
-    debug: bool,
-    prompt_cache_key: str | None,
-) -> list[str]:
-    """Repair only lines caught by deterministic orthography checks."""
-    suspect = [i for i, text in enumerate(drafts) if _mongolian_needs_quality_retry(text)]
-    if not suspect:
-        return drafts
-    lines = "\n".join(
-        f"{i + 1}: SOURCE={source_texts[i]} || DRAFT={drafts[i]}"
-        for i in suspect
-    )
-    prompt = (
-        "You are the final Mongolian copy editor. Repair only the numbered lines below. "
-        "Return exactly one `N: final text` line per input. Preserve meaning and names. "
-        "Correct all spelling, case endings, plural suffixes, and agreement. Never use "
-        "forms like `хнууд` after an adjective, `хувь тавилананг`, `амьл`, `үлдэсэй`, "
-        "or `зарагдх`; use the standard Mongolian form required by the sentence. "
-        "Do not add explanations.\n\n" + lines
-    )
-    try:
-        response = _call_llm_endpoint(
-            replace(
-                config,
-                reasoning_effort="medium",
-                max_tokens=min(config.max_tokens or 4096, 4096),
-            ),
-            [],
-            prompt,
-            debug,
-            system_prompt="Return only corrected Mongolian comic text.",
-            prompt_cache_key=prompt_cache_key,
-        )
-        repaired = _parse_llm_response_unified(
-            response, len(suspect), f"{config.provider}-QualityGate", debug
-        )
-        for pos, index in enumerate(suspect):
-            if index + 1 in immutable:
-                continue
-            if not repaired[pos].startswith(f"[{config.provider}-QualityGate:"):
-                drafts[index] = repaired[pos]
-        return drafts
-    except Exception as exc:
-        log_message(f"Mongolian quality gate skipped: {exc}", verbose=debug)
-        return drafts
-
-
 def _proofread_mongolian_batch(
     config: TranslationConfig,
     source_texts: list[str],
@@ -2136,16 +2069,9 @@ def _proofread_mongolian_batch(
             ]
         for index in immutable:
             edited[index - 1] = source_texts[index - 1]
-        cleaned = [
-            _apply_mongolian_cleanup(source, item)
-            for source, item in zip(source_texts, edited, strict=True)
-        ]
-        cleaned = _retry_mongolian_quality_gate(
-            config, source_texts, cleaned, immutable, debug, prompt_cache_key
-        )
         return [
-            _apply_mongolian_cleanup(source, item)
-            for source, item in zip(source_texts, cleaned, strict=True)
+            _normalize_mongolian_terms(_apply_contextual_mongolian_fixes(source, item))
+            for source, item in zip(source_texts, edited, strict=True)
         ]
     except Exception as exc:
         log_message(f"Mongolian proofreading pass skipped: {exc}", verbose=debug)
