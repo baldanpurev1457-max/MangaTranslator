@@ -2020,6 +2020,37 @@ def _prefer_mongolian_text(draft: str, edited: str) -> str:
     return edited
 
 
+def _needs_mongolian_proofread(
+    source: str, draft: str, metadata: dict[str, Any], glossary_terms: dict[str, str]
+) -> bool:
+    """Route only potentially risky lines through the expensive editor call."""
+    if _is_graphic_sfx_source(source, metadata):
+        return False
+    source_value = (source or "").strip()
+    draft_value = (draft or "").strip()
+    if not draft_value or draft_value == "[OCR FAILED]":
+        return True
+    if _strip_proofreader_metadata(draft_value) != draft_value:
+        return True
+    if _normalize_mongolian_terms(draft_value) != draft_value:
+        return True
+    cyrillic = len(re.findall(r"[А-Яа-яЁёӨөҮү]", draft_value))
+    latin = len(re.findall(r"[A-Za-z]", draft_value))
+    if latin >= 3 and cyrillic == 0:
+        return True
+    if _mongolian_word_count(draft_value) >= 12:
+        return True
+    if any(mark in source_value for mark in ("?", "!", ":", "number ")):
+        return True
+    if glossary_terms and any(term.lower() in source_value.lower() for term in glossary_terms):
+        return True
+    return False
+
+
+def _mongolian_word_count(text: str) -> int:
+    return len(re.findall(r"[А-Яа-яЁёӨөҮү]+", text or ""))
+
+
 def _proofread_mongolian_batch(
     config: TranslationConfig,
     source_texts: list[str],
@@ -2052,6 +2083,18 @@ def _proofread_mongolian_batch(
         for i, (source, meta) in enumerate(zip(source_texts, bubble_metadata, strict=False))
         if _is_graphic_sfx_source(source, meta)
     }
+    if not any(
+        _needs_mongolian_proofread(source, draft, meta, glossary_terms or {})
+        for source, draft, meta in zip(source_texts, drafts, bubble_metadata, strict=False)
+    ):
+        # Easy pages are already safe enough for the deterministic cleanup and
+        # avoid an unnecessary second model call.
+        return [
+            _normalize_mongolian_terms(
+                _apply_contextual_mongolian_fixes(source, draft)
+            )
+            for source, draft in zip(source_texts, drafts, strict=True)
+        ]
     lines = []
     for i, (source, draft) in enumerate(zip(source_texts, drafts, strict=True), 1):
         kind = "GRAPHIC_SFX_COPY_EXACTLY" if i in immutable else "DIALOGUE_OR_NARRATION"
