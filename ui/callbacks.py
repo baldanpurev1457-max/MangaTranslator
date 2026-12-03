@@ -1,5 +1,7 @@
 import time
 import shutil
+import uuid
+import zipfile
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -740,9 +742,17 @@ def _format_batch_success_message(
     else:
         model_display = f"{model_name}{thinking_status_str}"
 
-    msg_parts = [
-        f"{SUCCESS_PREFIX}Batch {processing_mode_str.lower()} completed!\n",
-    ]
+    outcome = (
+        f"{ERROR_PREFIX}Batch {processing_mode_str.lower()} failed: 0/{total_images} images processed.\n"
+        if success_count == 0
+        else (
+            f"⚠️ Batch {processing_mode_str.lower()} partially completed: "
+            f"{success_count}/{total_images} images processed.\n"
+            if error_count
+            else f"{SUCCESS_PREFIX}Batch {processing_mode_str.lower()} completed!\n"
+        )
+    )
+    msg_parts = [outcome]
 
     if (
         getattr(backend_config, "preprocessing", None)
@@ -963,7 +973,7 @@ def handle_batch_click(
     fonts_base_dir: Path,
     target_device: torch.device | None,
     progress=gr.Progress(track_tqdm=True),  # noqa: B008
-) -> tuple[list[str], str]:
+) -> tuple[list[str] | None, str, str]:
     """Callback for the 'Start Batch Translating' button click. Uses dataclasses."""
     input_files = args[0]
     input_zip = args[1] if len(args) > 1 else None
@@ -1070,22 +1080,35 @@ def handle_batch_click(
         status_msg = _format_batch_success_message(
             results, backend_config, font_dir_path
         )
+        download_link = ""
+        if results["success_count"] > 0 and gallery_images:
+            archive_dir = Path("/cache/moonhwa-downloads")
+            archive_dir.mkdir(parents=True, exist_ok=True)
+            archive_name = f"translated-{uuid.uuid4().hex}.zip"
+            archive_path = archive_dir / archive_name
+            with zipfile.ZipFile(
+                archive_path, "w", compression=zipfile.ZIP_DEFLATED
+            ) as archive:
+                for image_path in gallery_images:
+                    source = Path(image_path)
+                    archive.write(source, arcname=source.relative_to(output_path))
+            download_link = f"[Download translated ZIP](/moonhwa-download/{archive_name})"
         progress(1.0, desc="Batch complete!")
-        return gallery_images, _status_update(status_msg)
+        return gallery_images, _status_update(status_msg), download_link
 
     except gr.Error as e:
         progress(1.0, desc="Error occurred")
         cleaned = _clean_error_message(e)
         gr.Warning(cleaned)
-        return None, _status_update(cleaned)
+        return None, _status_update(cleaned), ""
     except CancellationError:
         progress(1.0, desc="Cancelled")
-        return None, _status_update("Batch process cancelled by user.")
+        return None, _status_update("Batch process cancelled by user."), ""
     except (ValidationError, FileNotFoundError, ValueError, logic.LogicError) as e:
         progress(1.0, desc="Error occurred")
         cleaned = _clean_error_message(e)
         gr.Warning(cleaned)
-        return None, _status_update(cleaned)
+        return None, _status_update(cleaned), ""
     except Exception as e:
         progress(1.0, desc="Error occurred")
         import traceback
@@ -1095,7 +1118,7 @@ def handle_batch_click(
             f"An unexpected error occurred during batch processing: {e!s}"
         )
         gr.Warning(cleaned)
-        return None, _status_update(cleaned)
+        return None, _status_update(cleaned), ""
 
 
 def handle_save_config_click(*args: Any) -> str:
