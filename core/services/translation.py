@@ -2083,6 +2083,16 @@ def _proofread_mongolian_batch(
         for i, (source, meta) in enumerate(zip(source_texts, bubble_metadata, strict=False))
         if _is_graphic_sfx_source(source, meta)
     }
+    if all(
+        i in immutable or draft == "[OCR FAILED]"
+        for i, draft in enumerate(drafts, 1)
+    ):
+        return [
+            source if i in immutable else draft
+            for i, (source, draft) in enumerate(
+                zip(source_texts, drafts, strict=True), 1
+            )
+        ]
     # A short or well-formed draft is not proof that its meaning is correct.
     # Review all dialogue together so references between bubbles are visible.
     lines = []

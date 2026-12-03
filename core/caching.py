@@ -242,7 +242,7 @@ class UnifiedCache:
         cache_params = {
             # Bump when post-processing semantics change so older translations
             # (which may have localized sound effects) are not replayed.
-            "translation_pipeline_version": 7,
+            "translation_pipeline_version": 8,
             "provider": config.provider,
             "model_name": config.model_name,
             "input_language": config.input_language,
