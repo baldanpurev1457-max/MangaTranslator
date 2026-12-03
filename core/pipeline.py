@@ -2374,6 +2374,11 @@ async def _batch_translate_pages(
     except CancellationError:
         raise
     except Exception as e:
+        if isinstance(e, TranslationError) and "daily free-tier quota unavailable" in str(e):
+            raise TranslationError(
+                "The selected Gemini model has no available daily free-tier quota. "
+                "Choose another model with free-tier quota before retrying this batch."
+            ) from e
         _record_failure(first_img, first_display, first_key, e)
     finally:
         ocr_text_ready_events[0].set()

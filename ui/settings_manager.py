@@ -17,9 +17,8 @@ CONFIG_FILE = (
 
 PROVIDER_MODELS: dict[str, list[str]] = {
     "Google": [
-        # Quality-first default for Mongolian; users can still choose a cheaper model.
-        "gemini-3.1-pro-preview",
         "gemini-3.5-flash-lite",
+        "gemini-3.1-pro-preview",
         "gemini-4-neon",
         "gemini-4-hydrogen",
         "gemini-4-carbon",
@@ -359,7 +358,7 @@ DEFAULT_BATCH_SETTINGS = {
     "batch_overlap_llm_with_inpaint": True,
     "batch_retry_failed_once": True,
     "batch_previous_context_image_count": 0,
-    "batch_previous_context_text_count": 0,
+    "batch_previous_context_text_count": 1,
     "batch_terminology_memory": True,
 }
 
@@ -663,16 +662,6 @@ def get_saved_settings() -> dict[str, Any]:
                 and saved_config.get("translation_mode") == "one-step"
             ):
                 settings["translation_mode"] = "two-step"
-            if (
-                settings.get("provider") == "Google"
-                and settings.get("output_language") == "Mongolian"
-                and saved_config.get("provider_models", {}).get("Google")
-                in {"gemini-3.5-flash-lite", "gemini-2.5-flash-lite"}
-            ):
-                settings.setdefault("provider_models", {})["Google"] = (
-                    "gemini-3.1-pro-preview"
-                )
-
             if "provider_models" not in settings:
                 settings["provider_models"] = DEFAULT_SETTINGS["provider_models"].copy()
             elif not isinstance(settings["provider_models"], dict):

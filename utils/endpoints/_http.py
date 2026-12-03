@@ -95,7 +95,16 @@ def post_with_retries(
             response.raise_for_status()
         except requests.exceptions.HTTPError as e:
             status_code = e.response.status_code
-            error_text = e.response.text[:500]
+            error_body = e.response.text
+            error_text = error_body[:500]
+            if status_code == 429 and (
+                "free_tier_input_token_count" in error_body
+                or "per day limit exceeded" in error_body.lower()
+                or "limit: 0" in error_body.lower()
+            ):
+                raise TranslationError(
+                    f"{label} API daily free-tier quota unavailable: {error_text}"
+                ) from e
             if status_code not in RETRY_STATUSES:
                 reason = f"Status {status_code}: {error_text}"
                 hint = (status_hints or {}).get(status_code)
