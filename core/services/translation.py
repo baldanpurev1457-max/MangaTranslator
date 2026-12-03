@@ -2062,6 +2062,11 @@ def _proofread_mongolian_batch(
         "with no notes. Preserve meaning, tense, case endings, register, names, and emotion. "
         "Make the smallest necessary edit: if a draft is already natural and correct, keep its wording unchanged. "
         "Fix literal machine translation, malformed words, awkward syntax, and incorrect case or plural suffixes. "
+        "Run this checklist on every non-SFX line before returning it: (1) compare every subject, object, "
+        "negation, tense, condition, threat, and title with SOURCE; (2) rewrite into idiomatic native Mongolian, "
+        "not English word order; (3) verify each case ending, plural suffix, and verb ending; (4) keep names and "
+        "glossary terms exact; (5) remove any English or Korean source-language echo unless it is a proper name or "
+        "an intentional SFX. Prefer a clear natural sentence over a literal translation, but never invent facts. "
         "Use standard forms such as `үүнд бүү эргэлз`, `зарагдах`, `хувь тавилан`, `хэвээр үлдлээ`, "
         "`сул доройчуудыг`, `амьд үлдээсэй`, and `хүч чадал миний амийг аврах байсан ч` when applicable. "
         "Do not add an extra accusative ending to a complete phrase. For TYPE=GRAPHIC_SFX_COPY_EXACTLY, "
@@ -2076,16 +2081,18 @@ def _proofread_mongolian_batch(
         + "\n".join(lines)
     )
     system = (
-        "You are a professional Mongolian comic editor. Correct grammar and orthography, "
-        "but never invent details or add explanations. Graphic SFX marked COPY_EXACTLY are immutable."
+        "You are a senior Mongolian comic localization editor and copy editor. Think through the full scene "
+        "before editing each line. Correct grammar, orthography, register, idiom, and case agreement without "
+        "inventing details or adding explanations. Preserve meaning and locked names exactly. Graphic SFX marked "
+        "COPY_EXACTLY are immutable. Output only the requested numbered lines."
     )
     try:
         editor_config = replace(
             config,
             # The editor receives text only; high image reasoning here wastes
             # latency without improving the already extracted crop.
-            reasoning_effort="medium",
-            max_tokens=min(config.max_tokens or 4096, 4096),
+            reasoning_effort="high",
+            max_tokens=min(config.max_tokens or 6144, 6144),
         )
         response = _call_llm_endpoint(
             editor_config,
