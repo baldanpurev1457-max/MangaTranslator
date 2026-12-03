@@ -2091,8 +2091,11 @@ def _proofread_mongolian_batch(
             config,
             # The editor receives text only; high image reasoning here wastes
             # latency without improving the already extracted crop.
-            reasoning_effort="high",
-            max_tokens=min(config.max_tokens or 6144, 6144),
+            # Main translation keeps the high-reasoning setting; this text-only
+            # cleanup pass is batched and should not repeat the expensive image
+            # reasoning work.
+            reasoning_effort="medium",
+            max_tokens=min(config.max_tokens or 4096, 4096),
         )
         response = _call_llm_endpoint(
             editor_config,
