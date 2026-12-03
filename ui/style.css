@@ -163,10 +163,14 @@
 
 /* Gradio 5.44.1+ shows a needless scrollbar on these textboxes */
 #translator_special_instructions textarea,
-#batch_special_instructions textarea,
-#translator_status_message textarea,
-#batch_status_message textarea {
+#batch_special_instructions textarea {
     overflow-y: hidden !important;
+}
+
+#batch_status_message textarea {
+    height: 16rem !important;
+    overflow-y: scroll !important;
+    resize: vertical;
 }
 
 /* Gradio hardcodes overflow-y: scroll, which shows an empty scrollbar track */

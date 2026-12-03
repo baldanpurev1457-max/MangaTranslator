@@ -7,6 +7,13 @@ from utils.logging import log_message
 # CBZ comic archives are plain ZIP files with a different extension.
 ARCHIVE_SUFFIXES = (".zip", ".cbz")
 
+
+def is_macos_metadata(path: str | Path) -> bool:
+    """AppleDouble resource forks and Finder folders are not comic pages."""
+    parts = Path(path).parts
+    return any(part == "__MACOSX" or part.startswith("._") for part in parts)
+
+
 # BCP 47 tags for the UI's target languages, keyed by lowercased display name.
 LANGUAGE_ISO_CODES = {
     "afrikaans": "af",
@@ -84,7 +91,14 @@ def safe_extract_zip(zip_ref: ZipFile, destination: Path) -> None:
                 f"ZIP archive contains an unsafe path: {member.filename}"
             ) from exc
 
-    zip_ref.extractall(destination)
+    zip_ref.extractall(
+        destination,
+        members=[
+            member
+            for member in zip_ref.infolist()
+            if not is_macos_metadata(member.filename)
+        ],
+    )
 
 
 def copy_comic_info(

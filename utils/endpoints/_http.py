@@ -103,7 +103,8 @@ def post_with_retries(
                 or "limit: 0" in error_body.lower()
             ):
                 raise TranslationError(
-                    f"{label} API daily free-tier quota unavailable: {error_text}"
+                    f"{label} API daily free-tier quota unavailable (HTTP 429). "
+                    "Check https://ai.dev/rate-limit before retrying."
                 ) from e
             if status_code not in RETRY_STATUSES:
                 reason = f"Status {status_code}: {error_text}"

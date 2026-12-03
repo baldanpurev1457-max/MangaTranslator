@@ -665,6 +665,8 @@ def create_layout(
                         batch_status_message = gr.Textbox(
                             label="Status",
                             interactive=False,
+                            lines=12,
+                            max_lines=12,
                             elem_id="batch_status_message",
                         )
                         batch_download_zip = gr.Markdown(

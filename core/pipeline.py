@@ -28,7 +28,7 @@ from core.config import MangaTranslatorConfig, PreprocessingConfig, RenderingCon
 from core.scaling import scale_font_size, scale_length, scale_scalar
 from core.terminology import default_glossary_path, load_terms
 from core.validation import validate_config
-from utils.archive import copy_comic_info
+from utils.archive import copy_comic_info, is_macos_metadata
 from utils.exceptions import (
     CancellationError,
     CleaningError,
@@ -2286,7 +2286,10 @@ async def _batch_translate_pages(
         "errors": {},
         "failed_image_paths": [],
         "_failed_jobs": [],
+        "quota_exhausted": False,
     }
+    quota_exhausted = threading.Event()
+    quota_skip_reason = "Skipped: Google free-tier daily quota exhausted."
     previous_context_cache = OrderedDict()
     previous_context_cache_lock = threading.Lock()
     ocr_text_history: dict[Path, list[str]] = {}
@@ -2378,11 +2381,11 @@ async def _batch_translate_pages(
     except CancellationError:
         raise
     except Exception as e:
-        if isinstance(e, TranslationError) and "daily free-tier quota unavailable" in str(e):
-            raise TranslationError(
-                "The selected Gemini model has no available daily free-tier quota. "
-                "Choose another model with free-tier quota before retrying this batch."
-            ) from e
+        if isinstance(
+            e, TranslationError
+        ) and "daily free-tier quota unavailable" in str(e):
+            quota_exhausted.set()
+            results["quota_exhausted"] = True
         _record_failure(first_img, first_display, first_key, e)
     finally:
         ocr_text_ready_events[0].set()
@@ -2398,6 +2401,14 @@ async def _batch_translate_pages(
     # -- Phase 2: process remaining images in parallel --
     remaining = image_files[1:]
     if not remaining:
+        return results
+
+    if quota_exhausted.is_set():
+        for img_path in remaining:
+            _, display_path, error_key = _resolve_output_path(
+                img_path, input_dir, output_dir, config, preserve_structure
+            )
+            _record_failure(img_path, display_path, error_key, quota_skip_reason)
         return results
 
     if cancellation_manager and cancellation_manager.is_cancelled():
@@ -2422,6 +2433,8 @@ async def _batch_translate_pages(
 
     def _process_single(img_path: Path, index: int) -> tuple[str, str]:
         """Run translate_and_render for a single image. Returns (display_path, error_key)."""
+        if quota_exhausted.is_set():
+            raise TranslationError(quota_skip_reason)
         output_path, display_path, error_key = _resolve_output_path(
             img_path, input_dir, output_dir, config, preserve_structure
         )
@@ -2439,6 +2452,8 @@ async def _batch_translate_pages(
 
         def previous_context_texts_provider() -> list[list[str]]:
             _wait_for_required_previous_ocr(index)
+            if quota_exhausted.is_set():
+                raise TranslationError(quota_skip_reason)
             return _build_previous_context_texts(
                 image_files,
                 index,
@@ -2486,6 +2501,17 @@ async def _batch_translate_pages(
                     cancelled = True
                     return
 
+                if quota_exhausted.is_set():
+                    _, display_path, error_key = _resolve_output_path(
+                        img_path, input_dir, output_dir, config, preserve_structure
+                    )
+                    with results_lock:
+                        _record_failure(
+                            img_path, display_path, error_key, quota_skip_reason
+                        )
+                        completed_count += 1
+                    return
+
                 if progress_callback:
                     _, display_name, _ = _resolve_output_path(
                         img_path, input_dir, output_dir, config, preserve_structure
@@ -2513,10 +2539,16 @@ async def _batch_translate_pages(
                     cancelled = True
                     raise
                 except Exception as e:
+                    if isinstance(
+                        e, TranslationError
+                    ) and "daily free-tier quota unavailable" in str(e):
+                        quota_exhausted.set()
                     _, display_path, error_key = _resolve_output_path(
                         img_path, input_dir, output_dir, config, preserve_structure
                     )
                     with results_lock:
+                        if quota_exhausted.is_set():
+                            results["quota_exhausted"] = True
                         _record_failure(img_path, display_path, error_key, e)
                         completed_count += 1
                         count = completed_count
@@ -2612,13 +2644,18 @@ def batch_translate_images(
         for root, _dirs, files in os.walk(input_dir):
             for file in files:
                 file_path = Path(root) / file
-                if file_path.suffix.lower() in image_extensions:
+                if (
+                    file_path.suffix.lower() in image_extensions
+                    and not is_macos_metadata(file_path.relative_to(input_dir))
+                ):
                     image_files.append(file_path)
     else:
         image_files = [
             f
             for f in input_dir.iterdir()
-            if f.is_file() and f.suffix.lower() in image_extensions
+            if f.is_file()
+            and f.suffix.lower() in image_extensions
+            and not is_macos_metadata(f.name)
         ]
 
     def _batch_sort_key(path: Path):
@@ -2679,7 +2716,9 @@ def batch_translate_images(
         )
         failed_jobs = results.pop("_failed_jobs", [])
 
-        if _should_run_failed_retry(config, failed_jobs, cancellation_manager):
+        if not results["quota_exhausted"] and _should_run_failed_retry(
+            config, failed_jobs, cancellation_manager
+        ):
             _retry_failed_batch_images(
                 failed_jobs=failed_jobs,
                 results=results,

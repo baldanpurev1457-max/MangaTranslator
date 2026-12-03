@@ -717,8 +717,17 @@ def _format_batch_success_message(
     failure_details = ""
     if error_count > 0:
         failed_pages = results.get("errors", {})
-        failure_parts = [f"• Warning: {error_count} image(s) failed to process.\n"]
-        if failed_pages:
+        failure_parts = [f"• Warning: {error_count} image(s) not translated.\n"]
+        if results.get("quota_exhausted"):
+            failure_parts.append(
+                "• Google free-tier daily request quota is exhausted. "
+                "The remaining pages were skipped; retry them after the quota resets.\n"
+            )
+            if failed_pages:
+                failure_parts.append(
+                    "• Untranslated pages: " + ", ".join(failed_pages) + "\n"
+                )
+        elif failed_pages:
             failure_parts.append("\nFailed pages:\n")
             failure_parts.extend(
                 f"• {filename}: {error_msg}\n"
@@ -743,13 +752,19 @@ def _format_batch_success_message(
         model_display = f"{model_name}{thinking_status_str}"
 
     outcome = (
-        f"{ERROR_PREFIX}Batch {processing_mode_str.lower()} failed: 0/{total_images} images processed.\n"
-        if success_count == 0
+        f"⚠️ Batch {processing_mode_str.lower()} stopped at daily quota: "
+        f"{success_count}/{total_images} images translated.\n"
+        if results.get("quota_exhausted")
         else (
-            f"⚠️ Batch {processing_mode_str.lower()} partially completed: "
-            f"{success_count}/{total_images} images processed.\n"
-            if error_count
-            else f"{SUCCESS_PREFIX}Batch {processing_mode_str.lower()} completed!\n"
+            f"{ERROR_PREFIX}Batch {processing_mode_str.lower()} failed: "
+            f"0/{total_images} images processed.\n"
+            if success_count == 0
+            else (
+                f"⚠️ Batch {processing_mode_str.lower()} partially completed: "
+                f"{success_count}/{total_images} images processed.\n"
+                if error_count
+                else f"{SUCCESS_PREFIX}Batch {processing_mode_str.lower()} completed!\n"
+            )
         )
     )
     msg_parts = [outcome]

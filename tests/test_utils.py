@@ -38,6 +38,20 @@ def test_safe_extract_zip_extracts_nested_files(tmp_path):
     assert (dest / "002.png").exists()
 
 
+def test_safe_extract_zip_skips_macos_resource_forks(tmp_path):
+    archive = _zip(
+        tmp_path,
+        ["001.png", "chapter/002.png", "__MACOSX/._001.png", "chapter/._002.png"],
+    )
+    dest = tmp_path / "out"
+    with ZipFile(archive) as zf:
+        safe_extract_zip(zf, dest)
+    assert (dest / "001.png").exists()
+    assert (dest / "chapter" / "002.png").exists()
+    assert not (dest / "__MACOSX").exists()
+    assert not (dest / "chapter" / "._002.png").exists()
+
+
 def test_safe_extract_zip_rejects_path_traversal(tmp_path):
     archive = _zip(tmp_path, ["ok.png", "../evil.png"])
     dest = tmp_path / "out"
