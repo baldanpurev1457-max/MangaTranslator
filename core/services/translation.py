@@ -2190,6 +2190,7 @@ def call_translation_api_batch(
     ocr_texts_output: list[str] | None = None,
     debug: bool = False,
     _rate_limit_fallback_attempted: bool = False,
+    context_ready: Callable[[list[str], list[str]], None] | None = None,
 ) -> list[str]:
     """
     Generates prompts and calls the appropriate LLM API endpoint based on the provider and mode
@@ -2267,6 +2268,8 @@ def call_translation_api_batch(
             )
         if ocr_texts_output is not None and cached_ocr_texts is not None:
             ocr_texts_output.extend(cached_ocr_texts)
+        if context_ready is not None and cached_ocr_texts is not None:
+            context_ready(cached_ocr_texts, cached_translation)
         return cached_translation
 
     model_name = config.model_name
@@ -2437,6 +2440,9 @@ Translate each item under `## INPUT DATA` into {output_language}.{special_instru
                 final_translations, ocr_failed_indices, total_elements, debug
             )
 
+            if context_ready is not None:
+                context_ready(extracted_texts, combined_results)
+
             combined_results = _proofread_mongolian_batch(
                 config,
                 extracted_texts,
@@ -2506,6 +2512,9 @@ Transcribe each crop, then translate that transcription into {output_language}.{
             )
 
             ocr_texts, translations = _split_one_step_lines(raw_lines)
+
+            if context_ready is not None:
+                context_ready(ocr_texts, translations)
 
             translations = _proofread_mongolian_batch(
                 config,

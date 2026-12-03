@@ -584,9 +584,9 @@ def create_layout(
                             label="Parallel Requests",
                             info=(
                                 "Controls the number of parallel workers, "
-                                "one per page. Does not affect translation "
-                                "quality. LLM calls only run in parallel when "
-                                "Previous Context OCR Text is 0."
+                                "one per page. With previous-page text context, "
+                                "each page waits for the preceding page’s draft "
+                                "before translating. OCR and final rendering can overlap."
                             ),
                         )
                         batch_parallel_within_pages = gr.Checkbox(

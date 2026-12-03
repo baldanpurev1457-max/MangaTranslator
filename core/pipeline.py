@@ -1014,6 +1014,7 @@ def _call_translation_api(
     previous_context_images: list[dict[str, str]],
     previous_context_texts: list[list[str]],
     previous_context_texts_provider: Callable[[], list[list[str]]] | None,
+    context_ready: Callable[[list[str], list[str]], None] | None = None,
 ) -> tuple[list[str], list[str]]:
     """Returns (translations, OCR transcripts) for the sorted page elements."""
     ocr_texts: list[str] = []
@@ -1054,6 +1055,7 @@ def _call_translation_api(
         previous_context_images=previous_context_images,
         previous_context_texts=previous_context_texts,
         ocr_texts_output=ocr_texts,
+        context_ready=context_ready,
         debug=config.verbose,
     )
     return texts, ocr_texts
@@ -1745,6 +1747,7 @@ def translate_and_render(
     ocr_texts_out: list[str] | None = None,
     strip_glyph_size: list[float] | None = None,
     empty_bubbles_out: list | None = None,
+    context_ready: Callable[[list[str], list[str]], None] | None = None,
 ):
     """
     Main function to translate manga speech bubbles and render translations using a config object.
@@ -1988,6 +1991,7 @@ def translate_and_render(
             previous_context_images,
             previous_context_texts,
             previous_context_texts_provider,
+            context_ready,
         )
         translate = partial(
             _translate_or_error_texts,
@@ -2444,6 +2448,13 @@ async def _batch_translate_pages(
             )
 
         captured_ocr_texts: list[str] = []
+
+        def _publish_draft_context(sources: list[str], drafts: list[str]) -> None:
+            if len(sources) != len(drafts):
+                return
+            _remember_ocr_texts(img_path, _pair_context_lines(sources, drafts))
+            ocr_text_ready_events[index].set()
+
         try:
             _translate_batch_page(
                 img_path,
@@ -2453,6 +2464,7 @@ async def _batch_translate_pages(
                 previous_context_images=previous_context_images,
                 previous_context_texts_provider=previous_context_texts_provider,
                 ocr_texts_out=captured_ocr_texts,
+                context_ready=_publish_draft_context,
             )
         finally:
             _remember_ocr_texts(img_path, captured_ocr_texts)
