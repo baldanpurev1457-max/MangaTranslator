@@ -2010,6 +2010,16 @@ def _keep_safe_mongolian_edit(draft: str, edited: str) -> str:
     return edited
 
 
+def _prefer_mongolian_text(draft: str, edited: str) -> str:
+    """Never replace a Mongolian draft with an English/source-language echo."""
+    cyr_draft = len(re.findall(r"[А-Яа-яЁёӨөҮү]", draft or ""))
+    cyr_edit = len(re.findall(r"[А-Яа-яЁёӨөҮү]", edited or ""))
+    latin_edit = len(re.findall(r"[A-Za-z]", edited or ""))
+    if cyr_draft >= 3 and cyr_edit == 0 and latin_edit >= 3:
+        return draft
+    return edited
+
+
 def _proofread_mongolian_batch(
     config: TranslationConfig,
     source_texts: list[str],
@@ -2099,7 +2109,10 @@ def _proofread_mongolian_batch(
         return [
             _normalize_mongolian_terms(
                 _apply_contextual_mongolian_fixes(
-                    source, _keep_safe_mongolian_edit(draft, item)
+                    source,
+                    _prefer_mongolian_text(
+                        draft, _keep_safe_mongolian_edit(draft, item)
+                    ),
                 )
             )
             for source, draft, item in zip(source_texts, drafts, edited, strict=True)
