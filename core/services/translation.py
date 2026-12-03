@@ -1985,6 +1985,21 @@ def _apply_contextual_mongolian_fixes(source: str, draft: str) -> str:
     )
 
 
+def _keep_safe_mongolian_edit(draft: str, edited: str) -> str:
+    """Reject proofreader outputs that unexpectedly truncate or expand a line."""
+    old = (draft or "").strip()
+    new = (edited or "").strip()
+    if not old or not new:
+        return draft
+    old_words = len(old.split())
+    new_words = len(new.split())
+    if old_words >= 4 and (
+        new_words < max(1, old_words // 3) or new_words > old_words * 3
+    ):
+        return draft
+    return edited
+
+
 def _proofread_mongolian_batch(
     config: TranslationConfig,
     source_texts: list[str],
@@ -2025,6 +2040,7 @@ def _proofread_mongolian_batch(
         "Edit the following comic translations into natural, grammatically correct "
         "Mongolian. Return exactly one numbered line per item in the form `N: final text`, "
         "with no notes. Preserve meaning, tense, case endings, register, names, and emotion. "
+        "Make the smallest necessary edit: if a draft is already natural and correct, keep its wording unchanged. "
         "Fix literal machine translation, malformed words, awkward syntax, and incorrect case or plural suffixes. "
         "Use standard forms such as `үүнд бүү эргэлз`, `зарагдах`, `хувь тавилан`, `хэвээр үлдлээ`, "
         "`сул доройчуудыг`, `амьд үлдээсэй`, and `хүч чадал миний амийг аврах байсан ч` when applicable. "
@@ -2070,8 +2086,12 @@ def _proofread_mongolian_batch(
         for index in immutable:
             edited[index - 1] = source_texts[index - 1]
         return [
-            _normalize_mongolian_terms(_apply_contextual_mongolian_fixes(source, item))
-            for source, item in zip(source_texts, edited, strict=True)
+            _normalize_mongolian_terms(
+                _apply_contextual_mongolian_fixes(
+                    source, _keep_safe_mongolian_edit(draft, item)
+                )
+            )
+            for source, draft, item in zip(source_texts, drafts, edited, strict=True)
         ]
     except Exception as exc:
         log_message(f"Mongolian proofreading pass skipped: {exc}", verbose=debug)
