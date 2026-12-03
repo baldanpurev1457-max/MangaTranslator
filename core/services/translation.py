@@ -1985,6 +1985,16 @@ def _apply_contextual_mongolian_fixes(source: str, draft: str) -> str:
     )
 
 
+def _strip_proofreader_metadata(text: str) -> str:
+    """Remove echoed TYPE/SOURCE/DRAFT scaffolding before lettering."""
+    value = (text or "").strip()
+    if "DRAFT=" in value:
+        value = value.split("DRAFT=", 1)[1].strip()
+    value = re.sub(r"^\s*TYPE=[A-Z_]+\s*\|\|\s*", "", value)
+    value = re.sub(r"^\s*\d+\s*:\s*", "", value)
+    return value.strip()
+
+
 def _keep_safe_mongolian_edit(draft: str, edited: str) -> str:
     """Reject proofreader outputs that unexpectedly truncate or expand a line."""
     old = (draft or "").strip()
@@ -2078,6 +2088,7 @@ def _proofread_mongolian_batch(
         edited = _parse_llm_response_unified(
             response, len(drafts), f"{config.provider}-Proofread", debug
         )
+        edited = [_strip_proofreader_metadata(item) for item in edited]
         if any(item.startswith(f"[{config.provider}-Proofread:") for item in edited):
             return [
                 _normalize_mongolian_terms(_apply_contextual_mongolian_fixes(source, item))
